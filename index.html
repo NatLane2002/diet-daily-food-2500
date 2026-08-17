@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Daily Nutrition Facts</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nutrition">
+<meta name="theme-color" content="#0A0A0A">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,900;1,500&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFFFFF;
+    --ink:#0A0A0A;
+    --muted:#6E6E6E;
+    --hair:#D8D8D8;
+    --highlight:#F2C230;
+    --protein-band:#2D6A4F;
+    --protein-band-bg:#E7F0EB;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#EDEDED;
+    font-family:'Barlow Condensed', sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding:28px 12px 60px;
+    min-height:100vh;
+  }
+  .label{
+    width:100%;
+    max-width:420px;
+    background:var(--paper);
+    border:2px solid var(--ink);
+    padding:20px 20px 16px;
+  }
+  .eyebrow{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  h1{
+    margin:2px 0 0;
+    font-size:34px;
+    font-weight:900;
+    letter-spacing:0.01em;
+    line-height:1.02;
+    text-transform:uppercase;
+  }
+  .subtitle{
+    margin:2px 0 0;
+    font-size:15px;
+    font-weight:500;
+    color:var(--muted);
+  }
+  .rule-thick{ height:8px; background:var(--ink); margin:12px 0 10px; }
+  .rule-med{ height:4px; background:var(--ink); margin:14px 0 8px; }
+  .rule-thin{ height:1px; background:var(--ink); margin:8px 0; }
+
+  .toggle-row{ display:flex; gap:8px; margin:2px 0 4px; }
+  .toggle-btn{
+    flex:1;
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    padding:9px 4px;
+    border:2px solid var(--ink);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .toggle-btn.active{ background:var(--highlight); }
+  .toggle-btn:focus-visible{ outline:3px solid #1B6FD1; outline-offset:2px; }
+
+  .section-label{
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    margin:2px 0 6px;
+  }
+  .section-note{
+    font-weight:500;
+    color:var(--muted);
+    text-transform:none;
+    letter-spacing:0;
+  }
+
+  .row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:7px 0;
+    border-bottom:1px solid var(--hair);
+  }
+  .row:last-child{border-bottom:none;}
+  .row input[type="checkbox"]{
+    width:19px;
+    height:19px;
+    flex:none;
+    accent-color:var(--ink);
+    cursor:pointer;
+  }
+  .row input[type="checkbox"]:focus-visible{ outline:3px solid #1B6FD1; outline-offset:2px; }
+  .row-name{ flex:1; font-size:17px; font-weight:500; line-height:1.15; }
+  .row.checked .row-name{ text-decoration:line-through; color:var(--muted); }
+  .row-macro{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    text-align:right;
+    white-space:nowrap;
+    color:var(--ink);
+  }
+  .row.checked .row-macro{ color:var(--muted); }
+
+  .totals{ margin-top:2px; }
+  .totals-grid{ display:flex; justify-content:space-between; align-items:baseline; margin:4px 0; }
+  .totals-label{ font-size:15px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; }
+  .totals-value{ font-family:'IBM Plex Mono', monospace; font-size:22px; font-weight:700; }
+
+  .bar-wrap{ margin:10px 0 4px; }
+  .bar-caption{
+    display:flex; justify-content:space-between;
+    font-size:11px; font-weight:600; color:var(--muted);
+    margin-bottom:3px; letter-spacing:0.03em;
+  }
+  .bar-track{ position:relative; height:14px; background:#EFEFEF; border:1px solid var(--ink); }
+  .bar-band{
+    position:absolute; top:0; bottom:0;
+    background:var(--protein-band-bg);
+    border-left:1px dashed var(--protein-band);
+    border-right:1px dashed var(--protein-band);
+  }
+  .bar-marker{
+    position:absolute; top:-3px; bottom:-3px; width:3px;
+    background:var(--ink);
+    transition:left 0.15s ease;
+  }
+
+  .progress-block{ margin-top:14px; padding-top:10px; border-top:1px dashed var(--hair); }
+  .progress-row{ display:flex; justify-content:space-between; font-size:14px; font-weight:500; color:var(--muted); }
+  .progress-row b{ font-family:'IBM Plex Mono', monospace; color:var(--ink); font-weight:600; }
+
+  .footnote{ margin-top:14px; font-size:12px; line-height:1.45; color:var(--muted); font-style:italic; }
+
+  .reset-btn{
+    margin-top:12px;
+    width:100%;
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:8px;
+    border:1px solid var(--hair);
+    background:var(--paper);
+    color:var(--muted);
+    cursor:pointer;
+  }
+  .reset-btn:focus-visible{ outline:3px solid #1B6FD1; outline-offset:2px; }
+
+  @media (prefers-reduced-motion: reduce){ .bar-marker{ transition:none; } }
+</style>
+</head>
+<body>
+
+<div class="label">
+
+  <div class="eyebrow"><span>Personal Plan · 1 Day</span><span id="today-date"></span></div>
+  <h1>Daily Nutrition Facts</h1>
+  <div class="subtitle">Tap items off as you eat them today</div>
+
+  <div class="rule-thick"></div>
+
+  <div class="toggle-row">
+    <button class="toggle-btn active" id="btn-tuna">Tuna Day</button>
+    <button class="toggle-btn" id="btn-yogurt">Yogurt Day</button>
+  </div>
+
+  <div class="rule-thin"></div>
+
+  <div class="section-label">Every Day</div>
+  <div id="constant-rows"></div>
+
+  <div class="rule-med"></div>
+
+  <div class="section-label" id="alt-label">Alternating — Today: Tuna</div>
+  <div id="alt-rows"></div>
+
+  <div class="rule-med"></div>
+
+  <div class="section-label">From Mom</div>
+  <div class="row" id="sandwich-row">
+    <input type="checkbox" id="sandwich-check" aria-label="Sandwich eaten">
+    <div class="row-name">Sandwich (avg. estimate)</div>
+    <div class="row-macro">450 cal · 20 g</div>
+  </div>
+
+  <div class="rule-thick"></div>
+
+  <div class="totals">
+    <div class="section-label">Day Target <span class="section-note" id="day-context">(Tuna day)</span></div>
+    <div class="totals-grid">
+      <div class="totals-label">Calories</div>
+      <div class="totals-value" id="total-cal">—</div>
+    </div>
+    <div class="totals-grid">
+      <div class="totals-label">Protein</div>
+      <div class="totals-value" id="total-protein">—</div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-caption"><span>0 g</span><span>Protein target: 160–200 g</span><span>230 g</span></div>
+      <div class="bar-track">
+        <div class="bar-band" id="bar-band"></div>
+        <div class="bar-marker" id="bar-marker"></div>
+      </div>
+    </div>
+
+    <div class="progress-block">
+      <div class="progress-row"><span>Logged so far (checked items)</span><b id="logged-cal">0 cal</b></div>
+      <div class="progress-row"><span>&nbsp;</span><b id="logged-protein">0 g protein</b></div>
+      <div class="progress-row"><span>Remaining toward day target</span><b id="remaining-cal">0 cal</b></div>
+      <div class="progress-row"><span>&nbsp;</span><b id="remaining-protein">0 g protein</b></div>
+    </div>
+  </div>
+
+  <button class="reset-btn" id="reset-day">Reset today's checklist</button>
+
+  <div class="footnote">
+    * Figures are estimates from typical ingredient values (light cheese, chicken breast size, and cereal brand all vary). Sandwich is fixed at an average of 450 cal / 20 g protein. Your checklist saves automatically to this device and resets fresh each new day.
+  </div>
+
+</div>
+
+<script>
+  const constantItems = [
+    { name: "Banana", cal: 105, protein: 1 },
+    { name: "4 eggs + 50 g light cheese", cal: 430, protein: 38 },
+    { name: "Cereal, 1 cup (Shreddies/Vector)", cal: 210, protein: 5 },
+    { name: "Chicken breast", cal: 250, protein: 45 },
+    { name: "Protein scoop", cal: 160, protein: 25 },
+    { name: "Granola bar", cal: 100, protein: 2 },
+    { name: "Protein scoop + 2 tbsp peanut butter", cal: 350, protein: 33 },
+    { name: "Morning bread — 1 slice Nutella, 1 slice peanut butter", cal: 325, protein: 11 },
+  ];
+
+  const altItems = {
+    tuna: { name: "Tuna, 1 can", cal: 130, protein: 26 },
+    yogurt: { name: "Yogurt, 220 g 0% vanilla", cal: 140, protein: 20 },
+  };
+
+  const SANDWICH = { cal: 450, protein: 20 };
+
+  function todayKey(){
+    const d = new Date();
+    return "nutritionPlan-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(todayKey());
+      if(raw) return JSON.parse(raw);
+    }catch(e){ console.warn("Could not read saved state", e); }
+    return { day: "tuna", checked: {} };
+  }
+
+  function saveState(){
+    try{
+      localStorage.setItem(todayKey(), JSON.stringify({ day: currentDay, checked: checkedState }));
+    }catch(e){ console.warn("Could not save state", e); }
+  }
+
+  const saved = loadState();
+  let currentDay = saved.day || "tuna";
+  const checkedState = saved.checked || {};
+
+  const constantRowsEl = document.getElementById("constant-rows");
+  const altRowsEl = document.getElementById("alt-rows");
+  const altLabelEl = document.getElementById("alt-label");
+  const dayContextEl = document.getElementById("day-context");
+  const sandwichCheck = document.getElementById("sandwich-check");
+  const sandwichRow = document.getElementById("sandwich-row");
+
+  function setDateHeader(){
+    const opts = { weekday:"short", month:"short", day:"numeric" };
+    document.getElementById("today-date").textContent = new Date().toLocaleDateString(undefined, opts);
+  }
+
+  function makeRow(key, name, cal, protein, container){
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <input type="checkbox" id="chk-${key}" aria-label="${name} eaten">
+      <div class="row-name">${name}</div>
+      <div class="row-macro">${cal} cal · ${protein} g</div>
+    `;
+    container.appendChild(row);
+    const checkbox = row.querySelector("input");
+    checkbox.checked = !!checkedState[key];
+    if(checkbox.checked) row.classList.add("checked");
+    checkbox.addEventListener("change", () => {
+      checkedState[key] = checkbox.checked;
+      row.classList.toggle("checked", checkbox.checked);
+      saveState();
+      render();
+    });
+  }
+
+  function renderRows(){
+    constantRowsEl.innerHTML = "";
+    constantItems.forEach((item, i) => makeRow("const-" + i, item.name, item.cal, item.protein, constantRowsEl));
+
+    altRowsEl.innerHTML = "";
+    const alt = altItems[currentDay];
+    makeRow("alt-" + currentDay, alt.name, alt.cal, alt.protein, altRowsEl);
+
+    sandwichCheck.checked = !!checkedState["sandwich"];
+    sandwichRow.classList.toggle("checked", sandwichCheck.checked);
+  }
+
+  function render(){
+    const alt = altItems[currentDay];
+    const constCal = constantItems.reduce((s,i)=>s+i.cal,0);
+    const constProtein = constantItems.reduce((s,i)=>s+i.protein,0);
+
+    const totalCal = constCal + alt.cal + SANDWICH.cal;
+    const totalProtein = constProtein + alt.protein + SANDWICH.protein;
+
+    document.getElementById("total-cal").textContent = totalCal.toLocaleString() + " cal";
+    document.getElementById("total-protein").textContent = totalProtein + " g";
+
+    const maxBar = 230;
+    const bandLeft = (160/maxBar)*100;
+    const bandWidth = ((200-160)/maxBar)*100;
+    const bandEl = document.getElementById("bar-band");
+    bandEl.style.left = bandLeft + "%";
+    bandEl.style.width = bandWidth + "%";
+    const markerPct = Math.min(totalProtein/maxBar, 1) * 100;
+    document.getElementById("bar-marker").style.left = "calc(" + markerPct + "% - 1.5px)";
+
+    let loggedCal = 0, loggedProtein = 0;
+    constantItems.forEach((item,i) => { if(checkedState["const-"+i]){ loggedCal += item.cal; loggedProtein += item.protein; } });
+    if(checkedState["alt-"+currentDay]){ loggedCal += alt.cal; loggedProtein += alt.protein; }
+    if(checkedState["sandwich"]){ loggedCal += SANDWICH.cal; loggedProtein += SANDWICH.protein; }
+
+    document.getElementById("logged-cal").textContent = loggedCal.toLocaleString() + " cal";
+    document.getElementById("logged-protein").textContent = loggedProtein + " g protein";
+    document.getElementById("remaining-cal").textContent = Math.max(totalCal-loggedCal,0).toLocaleString() + " cal";
+    document.getElementById("remaining-protein").textContent = Math.max(totalProtein-loggedProtein,0) + " g protein";
+
+    dayContextEl.textContent = "(" + (currentDay === "tuna" ? "Tuna" : "Yogurt") + " day)";
+    altLabelEl.textContent = "Alternating — Today: " + (currentDay === "tuna" ? "Tuna" : "Yogurt");
+  }
+
+  document.getElementById("btn-tuna").addEventListener("click", () => {
+    currentDay = "tuna";
+    document.getElementById("btn-tuna").classList.add("active");
+    document.getElementById("btn-yogurt").classList.remove("active");
+    saveState();
+    renderRows();
+    render();
+  });
+  document.getElementById("btn-yogurt").addEventListener("click", () => {
+    currentDay = "yogurt";
+    document.getElementById("btn-yogurt").classList.add("active");
+    document.getElementById("btn-tuna").classList.remove("active");
+    saveState();
+    renderRows();
+    render();
+  });
+
+  sandwichCheck.addEventListener("change", () => {
+    checkedState["sandwich"] = sandwichCheck.checked;
+    sandwichRow.classList.toggle("checked", sandwichCheck.checked);
+    saveState();
+    render();
+  });
+
+  document.getElementById("reset-day").addEventListener("click", () => {
+    if(!confirm("Clear all checked items for today?")) return;
+    Object.keys(checkedState).forEach(k => delete checkedState[k]);
+    saveState();
+    renderRows();
+    render();
+  });
+
+  // set initial toggle button state from saved day
+  if(currentDay === "yogurt"){
+    document.getElementById("btn-yogurt").classList.add("active");
+    document.getElementById("btn-tuna").classList.remove("active");
+  }
+
+  setDateHeader();
+  renderRows();
+  render();
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("service-worker.js").catch(err => console.warn("SW registration failed", err));
+    });
+  }
+</script>
+
+</body>
+</html>
